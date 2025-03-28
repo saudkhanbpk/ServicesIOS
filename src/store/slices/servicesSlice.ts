@@ -1,6 +1,7 @@
 // import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
-import { auth, firestore } from '../../../firebaseHelper';
+import auth from '@react-native-firebase/auth';
+import firestore from '@react-native-firebase/firestore';
 interface Service {
   id: string;
   availableTime: string;
@@ -35,9 +36,22 @@ export const fetchServices = createAsyncThunk<Service[], void>(
   'services/fetchServices',
   async (_, { rejectWithValue }) => {
     try {
+      console.log("Fetching services from Firestore...");
+
       const snapshot = await firestore().collection('services').get();
+
+      console.log("Raw Firestore Snapshot:", snapshot);
+      console.log("Number of documents:", snapshot.size);
+
+      if (snapshot.empty) {
+        console.warn("No services found in Firestore!");
+        return []; // Return an empty array if no data exists
+      }
+
       const services = snapshot.docs.map(doc => {
         const data = doc.data();
+        console.log(`Service ID: ${doc.id}`, data); // Log each service data
+
         return {
           id: doc.id,
           availableTime: data.availableTime || '',
@@ -53,8 +67,10 @@ export const fetchServices = createAsyncThunk<Service[], void>(
         };
       }) as Service[];
 
+      console.log("Services fetched from Firestore:", services);
       return services;
     } catch (error) {
+      console.error("Error fetching services:", error);
       return rejectWithValue(`Failed to fetch services: ${error}`);
     }
   }
@@ -134,20 +150,26 @@ const serviceSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      .addCase(fetchServices.pending, (state) => {
-        state.isLoading = true;
-        state.error = null;
-      })
-      .addCase(fetchServices.fulfilled, (state, action) => {
-        state.isLoading = false;
-        state.allServices  = action.payload;
-        // console.log("Fetched Services:", action.payload);
+    .addCase(fetchServices.pending, (state) => {
+      console.log("Fetching services... (pending)");
+      state.isLoading = true;
+      state.error = null;
+    })
+    .addCase(fetchServices.fulfilled, (state, action) => {
+      console.log("Fetching services successful!", action.payload);
+      
+      if (action.payload.length === 0) {
+        console.warn("Warning: Fetched services array is empty!");
+      }
 
-      })
-      .addCase(fetchServices.rejected, (state, action) => {
-        state.isLoading = false;
-        state.error = action.payload as string;
-      })
+      state.isLoading = false;
+      state.allServices = [...action.payload]; // Ensure React detects state change
+    })
+    .addCase(fetchServices.rejected, (state, action) => {
+      console.error("Error fetching services:", action.payload);
+      state.isLoading = false;
+      state.error = action.payload as string;
+    })
       .addCase(subscribeToUserServices.pending, state => {
         state.isLoading = true;
       })

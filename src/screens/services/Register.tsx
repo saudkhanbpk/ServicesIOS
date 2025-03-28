@@ -118,7 +118,7 @@ const Registor: React.FC = ({ navigation }:any) => {
 
     return (
         <SafeAreaView style={styles.container}>
-            <ScrollView contentContainerStyle={styles.scrollContainer}>
+            <ScrollView contentContainerStyle={styles.scrollContainer} showsVerticalScrollIndicator={false}>
                 <View style={styles.upperContainer}>
                     <TouchableOpacity style={styles.profileImageContainer} onPress={handleImagePicker}>
                         {profileImage ? (

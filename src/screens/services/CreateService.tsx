@@ -193,8 +193,8 @@ const CreateService: React.FC = () => {
     };
     return (
         <SafeAreaView>
-        <ScrollView contentContainerStyle={{ padding: wp(5) }}>
-            <Text style={{ fontSize: hp(3), fontWeight: 'bold', color: '#000' }}>Create Service</Text>
+        <ScrollView contentContainerStyle={{ padding: wp(5) }} showsVerticalScrollIndicator={false}>
+            <Text style={{ fontSize: hp(3), fontWeight: 'bold', color: '#000', textAlign:'center'}}>Create Service</Text>
 
             {/* Category Dropdown */}
             <Dropdown

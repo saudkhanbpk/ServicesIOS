@@ -5,7 +5,7 @@ import firestore from '@react-native-firebase/firestore';
 import Navbar from '../../components/Navbar';
 import SearchBar from '../../components/SearchBar';
 import ServiceCard from '../../components/ServiceCard';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
+// import { NativeStackScreenProps } from '@react-navigation/native-stack';
 // import { RootStackParamList } from '../../routes/route.types';
 import { useDispatch, useSelector, shallowEqual } from 'react-redux';
 import { fetchServices, clearServices } from '../../store/slices/servicesSlice';
@@ -18,17 +18,17 @@ import {
 
 // type ServicesProps = NativeStackScreenProps<RootStackParamList, 'Services'>;
 
-const Services: React.FC = ({ route, navigation }) => {
+const Services: React.FC = ({ route, navigation }:any) => {
     
     const [searchText, setSearchText] = useState('');
     const [selectedCategory, setSelectedCategory] = useState('Home');
     const [userRole, setUserRole] = useState<'user' | 'serviceProvider' | null>(null);
-    const [loading, setLoading] = useState(true);
+    // const [loading, setLoading] = useState(true);
     const dispatch = useDispatch<AppDispatch>();
     // const { allServices, isLoading, error } = useSelector((state: RootState) => state.services);
     const { allServices, isLoading, error } = useSelector(
         (state: RootState) => state.services,
-        shallowEqual
+        
     );
     console.log("allservice:",allServices);
     const [focusedIndex, setFocusedIndex] = useState(null);
@@ -81,11 +81,11 @@ const Services: React.FC = ({ route, navigation }) => {
 
 
     const handleserviceProvider = useCallback(() => {
-        navigation.navigate(userRole === 'serviceProvider' ? 'MyServices' : 'ProviderSplash');
+        navigation.navigate(userRole === 'serviceProvider' ? 'MyServices' : 'Register');
     }, [userRole, navigation]);
     const navigateToServiceDetail = useCallback(
         (allServices: any) => {
-            navigation.navigate('ServicesDetail', { serviceId: allServices?.id });
+            navigation.navigate('ServiceDetail', { serviceId: allServices?.id });
         },
         [navigation]
     );
@@ -99,7 +99,7 @@ const Services: React.FC = ({ route, navigation }) => {
     if (error) return <Text>Error: {error}</Text>;
     return (
         <View style={styles.container}>
-            {/* <Navbar title='ServicesApp' />
+            <Navbar title='Services' />
             <SearchBar
                 placeholder="Search services..."
                 onChangeText={setSearchText}
@@ -128,6 +128,7 @@ const Services: React.FC = ({ route, navigation }) => {
                 maxToRenderPerBatch={5}
                 windowSize={5}
                 removeClippedSubviews={true}
+                showsVerticalScrollIndicator={false}
                 renderItem={({ item, index }) => (
                     <ServiceCard
                         images={item.images}
@@ -144,7 +145,7 @@ const Services: React.FC = ({ route, navigation }) => {
                 contentContainerStyle={styles.servicesContainer}
                 showsVerticalScrollIndicator={false}
                 viewabilityConfigCallbackPairs={viewabilityConfigCallbackPairs}
-            /> */}
+            />
 
             <CustomButton
                 title={userRole === 'serviceProvider' ? 'My Services' : 'Become a Service Provider'}

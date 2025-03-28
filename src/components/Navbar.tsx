@@ -25,8 +25,8 @@ const styles = StyleSheet.create({
   },
   h1: {
     color: 'white',
-    fontSize: wp('6%'),
-    height: hp('6.8%'),
+    fontSize: wp('5.3%'),
+    height: hp('2.4%'),
   },
   global: {
     fontWeight: '800',
