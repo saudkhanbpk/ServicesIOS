@@ -1,55 +1,111 @@
-import React, { useMemo, useState } from 'react';
-import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import { widthPercentageToDP as wp, heightPercentageToDP as hp } from 'react-native-responsive-screen';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { StyleSheet, View, Text, TouchableOpacity, Alert, ActivityIndicator, FlatList } from 'react-native';
+import auth from '@react-native-firebase/auth';
+import firestore from '@react-native-firebase/firestore';
 import Navbar from '../../components/Navbar';
 import SearchBar from '../../components/SearchBar';
-import CustomButton from '../../components/CustomButton';
 import ServiceCard from '../../components/ServiceCard';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
+// import { RootStackParamList } from '../../routes/route.types';
+import { useDispatch, useSelector, shallowEqual } from 'react-redux';
+import { fetchServices, clearServices } from '../../store/slices/servicesSlice';
+import { RootState, AppDispatch } from '../../store/Store';
+import CustomButton from '../../components/CustomButton';
+import {
+    widthPercentageToDP as wp,
+    heightPercentageToDP as hp,
+} from 'react-native-responsive-screen';
 
-const dummyServices = [
-    {
-        id: '1',
-        images: ['https://randomuser.me/api/portraits/men/8.jpg'],
-        videos: [],
-        name: 'Home Cleaning',
-        startingPrice: '$50',
-        description: 'Professional home cleaning services available.',
-        location: 'Lahore, Pakistan',
-        availableTime: '9 AM - 5 PM',
-    },
-    {
-        id: '2',
-        images: ['https://randomuser.me/api/portraits/men/4.jpg'],
-        videos: [],
-        name: 'Math Tutoring',
-        startingPrice: '$30',
-        description: 'Expert tutoring for all levels of math.',
-        location: 'Online',
-        availableTime: 'Flexible',
-    },
-];
-const Services = () => {
-    const navigation = useNavigation();
+// type ServicesProps = NativeStackScreenProps<RootStackParamList, 'Services'>;
+
+const Services: React.FC = ({ route, navigation }) => {
+    
     const [searchText, setSearchText] = useState('');
     const [selectedCategory, setSelectedCategory] = useState('Home');
+    const [userRole, setUserRole] = useState<'user' | 'serviceProvider' | null>(null);
+    const [loading, setLoading] = useState(true);
+    const dispatch = useDispatch<AppDispatch>();
+    // const { allServices, isLoading, error } = useSelector((state: RootState) => state.services);
+    const { allServices, isLoading, error } = useSelector(
+        (state: RootState) => state.services,
+        shallowEqual
+    );
+    console.log("allservice:",allServices);
+    const [focusedIndex, setFocusedIndex] = useState(null);
+    const viewabilityConfig = { viewAreaCoveragePercentThreshold: 50 };
+
+    const viewabilityConfigCallbackPairs = useRef([
+        {
+            viewabilityConfig,
+            onViewableItemsChanged: ({ viewableItems }: any) => {
+                if (viewableItems.length > 0) {
+                    setFocusedIndex(viewableItems[0].index);
+                }
+            },
+        },
+    ]).current;
+
+
+    // console.log('services:', services);
+    const user = useSelector((state: RootState) => state.users.user, shallowEqual);
     const categories = useMemo(() => ['Home', 'Education', 'Beauty', 'Innovation', 'Others'], []);
-    const handleserviceProvider = () => {   
-        console.log('Become a Service Provider');
-    }
-    const handleserviceDetail = () => {
-        console.log('Service Detail');
-        navigation.navigate('ServiceDetail');
-    }
+    const prevServicesRef = useRef(allServices);
+
+    useEffect(() => {
+        dispatch(fetchServices());
+        return () => { dispatch(clearServices()); };
+    }, [dispatch]);
+
+    // Prevent unnecessary console logs by checking if services have changed
+    useEffect(() => {
+        if (prevServicesRef.current !== allServices) {
+            prevServicesRef.current = allServices;
+        }
+    }, [allServices]);
+    useEffect(() => {
+        const fetchUserRole = async () => {
+            try {
+                const uid = auth().currentUser?.uid;
+                if (!uid) return setUserRole('user');
+
+                const userDoc = await firestore().collection('user').doc(uid).get();
+                setUserRole(userDoc.exists ? userDoc.data()?.role ?? 'user' : 'user');
+            } catch (error) {
+                console.error('Error fetching user role:', error);
+                Alert.alert('Error', 'Could not fetch user role.');
+            }
+        };
+
+        fetchUserRole();
+    }, []);
+
+
+    const handleserviceProvider = useCallback(() => {
+        navigation.navigate(userRole === 'serviceProvider' ? 'MyServices' : 'ProviderSplash');
+    }, [userRole, navigation]);
+    const navigateToServiceDetail = useCallback(
+        (allServices: any) => {
+            navigation.navigate('ServicesDetail', { serviceId: allServices?.id });
+        },
+        [navigation]
+    );
+    const filteredServices = useMemo(() => {
+        return allServices.filter(service =>
+            service.category === selectedCategory &&
+            (searchText ? service.description.toLowerCase().includes(searchText.toLowerCase()) : true)
+        );
+    }, [allServices, selectedCategory, searchText]);
+    if (isLoading) return <ActivityIndicator size="large" color="#0000ff" />;
+    if (error) return <Text>Error: {error}</Text>;
     return (
         <View style={styles.container}>
-             <Navbar title='ServicesApp' />
-             <SearchBar
+            {/* <Navbar title='ServicesApp' />
+            <SearchBar
                 placeholder="Search services..."
                 onChangeText={setSearchText}
                 value={searchText}
             />
-             <View style={{ marginTop: hp(5) }}>
+            <View style={{ marginTop: hp(5) }}>
                 <View style={styles.categoryContainer}>
                     {categories.map((category) => (
                         <TouchableOpacity
@@ -66,35 +122,50 @@ const Services = () => {
                 </View>
             </View>
             <FlatList
-                data={dummyServices} // Replace Firestore data with dummy data
-                keyExtractor={(item) => item.id}
-                renderItem={({ item }) => (
+                data={filteredServices}
+                keyExtractor={(item, index) => (item.id ? item.id.toString() : index.toString())}
+                initialNumToRender={10}
+                maxToRenderPerBatch={5}
+                windowSize={5}
+                removeClippedSubviews={true}
+                renderItem={({ item, index }) => (
                     <ServiceCard
                         images={item.images}
                         videos={item.videos}
-                        name={item.name}
+                        name={user?.business || 'Unknown'}
                         price={item.startingPrice}
                         description={item.description}
                         location={item.location}
                         availableTime={item.availableTime}
-                        onPress={handleserviceDetail}
+                        onPress={() => navigateToServiceDetail(item)}
+                        isFocused={index === focusedIndex}
                     />
                 )}
                 contentContainerStyle={styles.servicesContainer}
                 showsVerticalScrollIndicator={false}
-            />
+                viewabilityConfigCallbackPairs={viewabilityConfigCallbackPairs}
+            /> */}
+
             <CustomButton
-                title= 'Become a Service Provider'
+                title={userRole === 'serviceProvider' ? 'My Services' : 'Become a Service Provider'}
                 onPress={handleserviceProvider}
                 style={{ width: wp(80), height: hp(6), backgroundColor: '#283891', marginBottom: hp(1) }}
             />
         </View>
     );
 };
+
 const styles = StyleSheet.create({
     container: {
         flex: 1,
         backgroundColor: '#fff',
+    },
+    scrollContainer: {
+        flexGrow: 1,
+        paddingVertical: hp(1.5),
+    },
+    categoryWrapper: {
+        marginTop: hp(2.5),
     },
     categoryContainer: {
         flexDirection: 'row',

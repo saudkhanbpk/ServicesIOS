@@ -1,6 +1,6 @@
 #import "AppDelegate.h"
-// #import <Firebase.h>
-@import FirebaseCore;
+ #import <Firebase.h>
+//@import FirebaseCore;
 #import <React/RCTBundleURLProvider.h>
 
 @implementation AppDelegate

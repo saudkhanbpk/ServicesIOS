@@ -1,5 +1,5 @@
-import React, { useRef, useState, useCallback } from 'react';
-import { View, Image, Text, StyleSheet, TouchableOpacity, FlatList, Dimensions } from 'react-native';
+import React, { useRef, useState} from 'react';
+import { View, Image, Text, StyleSheet, TouchableOpacity} from 'react-native';
 // import FastImage from 'react-native-fast-image';
 import Swiper from 'react-native-swiper';
 import Video from 'react-native-video';
@@ -10,7 +10,7 @@ interface ServiceCardProps {
   images: string[];
   videos: string[];
   name: string;
-  price: string;
+  price: number;
   description: string;
   location: string;
   availableTime: string;
@@ -49,12 +49,13 @@ const ServiceCard: React.FC<ServiceCardProps & { isFocused: boolean }> = ({
         >
           {mediaList.map((item, index) => {
             if (index < images.length) {
-              return (  <Image
+              return ( <Image
                 key={index}
                 source={{ uri: item }}
                 style={styles.image}
                 resizeMode="cover"
-              />);
+              />
+              );
               //  <Image key={index} source={{ uri: item }} style={styles.image} />;
             } else {
               return (

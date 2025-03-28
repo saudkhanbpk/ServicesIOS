@@ -42,7 +42,7 @@ const Login: React.FC = () => {
         const userData = userDoc.data();
         dispatch(setUser(userData));
         Alert.alert('Success', 'User logged in successfully!');
-        navigation.navigate('MainApp');
+        navigation.navigate('Maintab');
       } catch (error: unknown) {
         console.error('Error during login:', error);
 
