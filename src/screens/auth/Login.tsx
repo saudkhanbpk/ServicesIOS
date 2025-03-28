@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
 import { View, Alert, ScrollView, Image, Text, TouchableOpacity, SafeAreaView, StyleSheet } from 'react-native';
+// import { auth, firestore } from '../../../firebaseHelper';
 import auth from '@react-native-firebase/auth';
 import firestore from '@react-native-firebase/firestore';
 import { useNavigation } from '@react-navigation/native';
 import CustomTextInput from '../../components/CustomInput';
 import CustomButton from '../../components/CustomButton';
+import { useDispatch } from 'react-redux';
+import { setUser } from '../../store/slices/userSlice';
 import {
     widthPercentageToDP as wp,
     heightPercentageToDP as hp,
@@ -13,46 +16,41 @@ const Login: React.FC = () => {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const navigation = useNavigation();
+    const dispatch = useDispatch();
     const handleLogin = async () => {
       try {
-        if (!email || !password) {
-          Alert.alert('Error', 'Please fill in all fields.');
-          return;
-        }
-  
         const existingMethods = await auth().fetchSignInMethodsForEmail(email);
-  
+    
         if (existingMethods.includes('google.com')) {
           throw new Error('This email is linked to Google. Please sign in using Google.');
         }
-  
-        // Sign in with email & password
+    
         const userCredential = await auth().signInWithEmailAndPassword(email, password);
         const user = userCredential.user;
-  
         if (!user.emailVerified) {
           await auth().signOut();
           throw new Error('Please verify your email before logging in.');
         }
   
-        // Fetch user data from Firestore
-        const userDoc = await firestore().collection('users').doc(user.uid).get();
-  
+        const uid = user.uid;
+        const userDoc = await firestore().collection('user').doc(uid).get();
+    
         if (!userDoc.exists) {
           throw new Error('User data not found.');
         }
-  
+    
+        const userData = userDoc.data();
+        dispatch(setUser(userData));
         Alert.alert('Success', 'User logged in successfully!');
         navigation.navigate('MainApp');
-  
       } catch (error: unknown) {
         console.error('Error during login:', error);
-  
+
         let errorMessage = 'An error occurred during login. Please try again.';
-  
+
         if (error instanceof Error) {
           const firebaseError = error as { code?: string };
-  
+
           if (firebaseError.code === 'auth/invalid-email') {
             errorMessage = 'Invalid email format.';
           } else if (firebaseError.code === 'auth/user-not-found') {
@@ -69,7 +67,7 @@ const Login: React.FC = () => {
             errorMessage = error.message;
           }
         }
-  
+
         Alert.alert('Error', errorMessage);
       }
     };
@@ -85,7 +83,7 @@ const Login: React.FC = () => {
               />
             </View>
           </View>
-  
+
           <View style={styles.lowerContainer}>
             <CustomTextInput
               label="Email"
@@ -120,7 +118,7 @@ const Login: React.FC = () => {
             <TouchableOpacity >
               <Image source={require('../../assets/images/google.png')} style={styles.gimage} />
             </TouchableOpacity>
-  
+
           </View>
         </ScrollView>
       </SafeAreaView>
@@ -193,6 +191,6 @@ const styles = StyleSheet.create({
       marginBottom: hp('5%'),
     },
   });
-  
+
 
 export default Login;

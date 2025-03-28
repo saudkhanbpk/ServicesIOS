@@ -8,14 +8,14 @@
 
 /* Begin PBXBuildFile section */
 		00E356F31AD99517003FC87E /* ServiceTests.m in Sources */ = {isa = PBXBuildFile; fileRef = 00E356F21AD99517003FC87E /* ServiceTests.m */; };
+		0B6A1E5700B7BE27B3D5E5FC /* Pods_Service.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E757D04A394455D8BF93A971 /* Pods_Service.framework */; };
 		0FB9EB871E90EEFBC70C59D6 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */; };
 		13B07FBC1A68108700A75B9A /* AppDelegate.mm in Sources */ = {isa = PBXBuildFile; fileRef = 13B07FB01A68108700A75B9A /* AppDelegate.mm */; };
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
 		13B07FC11A68108700A75B9A /* main.m in Sources */ = {isa = PBXBuildFile; fileRef = 13B07FB71A68108700A75B9A /* main.m */; };
-		21EF8E958BDF431060CB70C4 /* Pods_Service.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 4D45DDB3A3EF7E8654AF828D /* Pods_Service.framework */; };
-		71A91F7E2D9568D2001F3ED4 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 71A91F7D2D9568D2001F3ED4 /* GoogleService-Info.plist */; };
+		622ECDA4A592DB67E49E6352 /* Pods_Service_ServiceTests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = DA650AEF7DA237ABE06482A0 /* Pods_Service_ServiceTests.framework */; };
+		718F18DE2D96B52B00389549 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 718F18DD2D96B52B00389549 /* GoogleService-Info.plist */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
-		A1FCB426776B93BBE1F68962 /* Pods_Service_ServiceTests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 7AEC865153B9A4D00D49DE79 /* Pods_Service_ServiceTests.framework */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -40,13 +40,13 @@
 		13B07FB71A68108700A75B9A /* main.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = main.m; path = Service/main.m; sourceTree = "<group>"; };
 		13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = PrivacyInfo.xcprivacy; path = Service/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		3B4392A12AC88292D35C810B /* Pods-Service.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Service.debug.xcconfig"; path = "Target Support Files/Pods-Service/Pods-Service.debug.xcconfig"; sourceTree = "<group>"; };
-		4D45DDB3A3EF7E8654AF828D /* Pods_Service.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_Service.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		5709B34CF0A7D63546082F79 /* Pods-Service.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Service.release.xcconfig"; path = "Target Support Files/Pods-Service/Pods-Service.release.xcconfig"; sourceTree = "<group>"; };
 		5B7EB9410499542E8C5724F5 /* Pods-Service-ServiceTests.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Service-ServiceTests.debug.xcconfig"; path = "Target Support Files/Pods-Service-ServiceTests/Pods-Service-ServiceTests.debug.xcconfig"; sourceTree = "<group>"; };
-		71A91F7D2D9568D2001F3ED4 /* GoogleService-Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = "GoogleService-Info.plist"; path = "../../../../Downloads/GoogleService-Info.plist"; sourceTree = "<group>"; };
-		7AEC865153B9A4D00D49DE79 /* Pods_Service_ServiceTests.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_Service_ServiceTests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		718F18DD2D96B52B00389549 /* GoogleService-Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = "GoogleService-Info.plist"; path = "../../../../Downloads/GoogleService-Info.plist"; sourceTree = "<group>"; };
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = Service/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		89C6BE57DB24E9ADA2F236DE /* Pods-Service-ServiceTests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Service-ServiceTests.release.xcconfig"; path = "Target Support Files/Pods-Service-ServiceTests/Pods-Service-ServiceTests.release.xcconfig"; sourceTree = "<group>"; };
+		DA650AEF7DA237ABE06482A0 /* Pods_Service_ServiceTests.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_Service_ServiceTests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		E757D04A394455D8BF93A971 /* Pods_Service.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_Service.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
@@ -55,7 +55,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A1FCB426776B93BBE1F68962 /* Pods_Service_ServiceTests.framework in Frameworks */,
+				622ECDA4A592DB67E49E6352 /* Pods_Service_ServiceTests.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -63,7 +63,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				21EF8E958BDF431060CB70C4 /* Pods_Service.framework in Frameworks */,
+				0B6A1E5700B7BE27B3D5E5FC /* Pods_Service.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -105,8 +105,8 @@
 			isa = PBXGroup;
 			children = (
 				ED297162215061F000B7C4FE /* JavaScriptCore.framework */,
-				4D45DDB3A3EF7E8654AF828D /* Pods_Service.framework */,
-				7AEC865153B9A4D00D49DE79 /* Pods_Service_ServiceTests.framework */,
+				E757D04A394455D8BF93A971 /* Pods_Service.framework */,
+				DA650AEF7DA237ABE06482A0 /* Pods_Service_ServiceTests.framework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -121,7 +121,7 @@
 		83CBB9F61A601CBA00E9B192 = {
 			isa = PBXGroup;
 			children = (
-				71A91F7D2D9568D2001F3ED4 /* GoogleService-Info.plist */,
+				718F18DD2D96B52B00389549 /* GoogleService-Info.plist */,
 				13B07FAE1A68108700A75B9A /* Service */,
 				832341AE1AAA6A7D00B99B32 /* Libraries */,
 				00E356EF1AD99517003FC87E /* ServiceTests */,
@@ -249,7 +249,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */,
-				71A91F7E2D9568D2001F3ED4 /* GoogleService-Info.plist in Resources */,
+				718F18DE2D96B52B00389549 /* GoogleService-Info.plist in Resources */,
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
 				0FB9EB871E90EEFBC70C59D6 /* PrivacyInfo.xcprivacy in Resources */,
 			);

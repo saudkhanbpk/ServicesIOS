@@ -1,66 +1,69 @@
 import React, { useState } from 'react';
 import { View,Alert, KeyboardAvoidingView, Platform, ScrollView, Image, StyleSheet} from 'react-native';
+// import { auth, firestore } from '../../../firebaseHelper';
 import auth from '@react-native-firebase/auth';
 import firestore from '@react-native-firebase/firestore';
 import { useNavigation } from '@react-navigation/native';
 import CustomTextInput from '../../components/CustomInput';
 import CustomButton from '../../components/CustomButton';
+import { useDispatch } from 'react-redux';
+import { setUser } from '../../store/slices/userSlice';
 import {
     widthPercentageToDP as wp,
     heightPercentageToDP as hp,
   } from 'react-native-responsive-screen';
-  
+
 const Signup: React.FC = () => {
   const navigation = useNavigation();
     const [username, setUsername] = useState('');
     const [email, setEmail] = useState('');
     const [phone, setPhone] = useState('');
     const [password, setPassword] = useState('');
-
+    const dispatch = useDispatch();
     const handleSignup = async () => {
       if (!email || !password || !username || !phone) {
         Alert.alert('Error', 'Please fill all fields.');
         return;
       }
-  
+
       try {
         const existingMethods = await auth().fetchSignInMethodsForEmail(email);
-  
+
         if (existingMethods.length > 0) {
           throw new Error('This email is already registered.');
         }
-  
-        // Create user
+        // Create user with email & password
         const userCredential = await auth().createUserWithEmailAndPassword(email, password);
         const user = userCredential.user;
-  
+
         // Send email verification
         await user.sendEmailVerification();
-  
-        // Store user info in Firestore
+
+        // Store user data in Firestore
         const userData = {
           uid: user.uid,
           username,
           email,
           phone,
           role: 'user',
-          createdAt: firestore.FieldValue.serverTimestamp(),
+          createdAt: new Date().toISOString(),
         };
-  
-        await firestore().collection('users').doc(user.uid).set(userData);
-  
-        Alert.alert('Success', 'Account created! Verify your email.');
-        navigation.navigate('Login');
-  
-      } catch (error: unknown) {
+
+        await firestore().collection('user').doc(user.uid).set(userData);
+
+        // Update Redux state
+        dispatch(setUser(userData));
+
+        Alert.alert('Success', 'Account created successfully! Please check your email to verify your account.');
+        navigation.navigate('Login');  } catch (error: unknown) {
         console.error('Signup Error:', error);
-      
+
         let errorMessage = 'Registration failed. Please try again.';
-      
+
         // Type assertion
         if (error instanceof Error) {
           const firebaseError = error as { code?: string };
-      
+
           if (firebaseError.code === 'auth/email-already-in-use') {
             errorMessage = 'This email is already registered.';
           } else if (firebaseError.code === 'auth/invalid-email') {
@@ -72,12 +75,11 @@ const Signup: React.FC = () => {
           } else if (firebaseError.code === 'auth/too-many-requests') {
             errorMessage = 'Too many attempts. Try again later.';
           }
-        }
-      
-        Alert.alert('Error', errorMessage);
-      }      
+
+        Alert.alert("Error", errorMessage);
+      }
+    }
     };
-  
     return (
          <KeyboardAvoidingView
       style={styles.container}
@@ -128,7 +130,7 @@ const Signup: React.FC = () => {
             onPress={handleSignup}
             style={{ width: wp(80), height: hp(6), backgroundColor: '#283891', marginTop: hp(2) }}
              />
-          
+
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -175,6 +177,6 @@ const styles = StyleSheet.create({
       marginVertical: hp('2%'),
     },
   });
-  
+
 
 export default Signup;

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text, TouchableOpacity, Animated, KeyboardAvoidingView, Platform } from 'react-native';
+import { Text, TouchableOpacity, Animated } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import HomeStack from './HomeStack';

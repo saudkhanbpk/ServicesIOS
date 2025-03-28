@@ -1,7 +1,8 @@
 import { configureStore } from "@reduxjs/toolkit";
 import servicesReducer from "./slices/servicesSlice";
 import usersReducer from "./slices/userSlice";
-
+import postReducer from "./slices/postSlice"
+import usersCacheReducer from './slices/usersCacheSlice'; 
 export const store = configureStore({
   reducer: {
     services: servicesReducer,
