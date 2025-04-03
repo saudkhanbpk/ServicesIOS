@@ -1,34 +1,33 @@
 import React, { useEffect, useState } from 'react';
-import AuthNavigator from './AuthNavigator';
 import { ActivityIndicator, View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import auth from '@react-native-firebase/auth';
 import firestore from '@react-native-firebase/firestore';
-import { useDispatch, useSelector } from 'react-redux';
-import { RootState } from '../store/Store';
+import { useDispatch } from 'react-redux';
 import { setUser } from '../store/slices/userSlice';
-// import Splash from '../screens/Splash';
+import AuthNavigator from './AuthNavigator';
 import BottomTabNavigator from './BottomTab';
-const Stack = createNativeStackNavigator();
 
+const Stack = createNativeStackNavigator();
 
 function AppNavigator() {
   const dispatch = useDispatch();
-  const user = useSelector((state: RootState) => state.users.user);
   const [isLoading, setIsLoading] = useState(true);
+  const [userExists, setUserExists] = useState(false); // Track if user is logged in
 
   useEffect(() => {
     const checkUserAuth = async () => {
       try {
-        // Load user from AsyncStorage for faster loading
+        // Load user from AsyncStorage for faster app start
         const storedUser = await AsyncStorage.getItem('user');
         if (storedUser) {
           dispatch(setUser(JSON.parse(storedUser)));
+          setUserExists(true);
         }
 
-        // Listen for Firebase Auth changes
+        // Check Firebase authentication
         const unsubscribe = auth().onAuthStateChanged(async (authUser) => {
           if (authUser) {
             try {
@@ -37,15 +36,19 @@ function AppNavigator() {
                 const userData = userDoc.data();
                 const fullUserData = { uid: authUser.uid, email: authUser.email, ...userData };
 
-                // Save user to Redux
+                // Save user to Redux & AsyncStorage
                 dispatch(setUser(fullUserData));
-
-                // Save to AsyncStorage for faster next time login
                 await AsyncStorage.setItem('user', JSON.stringify(fullUserData));
+                setUserExists(true);
               }
             } catch (error) {
               console.error('Error fetching user data:', error);
             }
+          } else {
+            // If no user is found, clear AsyncStorage and Redux
+            await AsyncStorage.removeItem('user');
+            dispatch(setUser(null));
+            setUserExists(false);
           }
           setIsLoading(false);
         });
@@ -71,11 +74,8 @@ function AppNavigator() {
   return (
     <NavigationContainer>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
-        {user ? (
-          <Stack.Screen name="Maintab" component={BottomTabNavigator} />
-        ) : (
-          <Stack.Screen name="Auth" component={AuthNavigator} />
-        )}
+        <Stack.Screen name="Auth" component={AuthNavigator} />
+        <Stack.Screen name="Maintab" component={BottomTabNavigator} />
       </Stack.Navigator>
     </NavigationContainer>
   );
