@@ -172,7 +172,7 @@ const CreateService: React.FC = () => {
                     // navigation.navigate('MyServices');
                     navigation.reset({
                         index: 0,
-                        routes: [{ name: 'ServiceScreen' }], // Ensure this is the correct screen name
+                        routes: [{ name: 'Services' }], // Ensure this is the correct screen name
                       });
                     // Reset states
                     setImages([]);

@@ -109,7 +109,7 @@ const Registor: React.FC = ({ navigation }:any) => {
             await firestore().collection('user').doc(uid).update(updatedUserData);
             dispatch(updateUser(updatedUserData));
             Alert.alert('Success', 'Details updated successfully!');
-            navigation.navigate('PostServices'); // Navigate to next step  
+            navigation.navigate('CreateService'); // Navigate to next step  
         } catch (error) {
             console.error('Error saving details:', error);
             Alert.alert('Error', 'Could not save details. Please try again later.');

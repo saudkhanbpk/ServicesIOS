@@ -5,6 +5,7 @@ import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityI
 import HomeStack from './HomeStack';
 import DiscussionStack from './DiscussionStack';
 import ProfileStack from './ProfileStack';
+import ServicesStack from './ServicesStack';
 
 const Tab = createBottomTabNavigator();
 
@@ -39,6 +40,15 @@ export default function BottomTabNavigator() {
         options={{
           tabBarIcon: ({ color, size }) => (
             <MaterialCommunityIcons name="home" color={color} size={size} />
+          ),
+        }}
+      />
+      <Tab.Screen
+        name="Services"
+        component={ServicesStack}
+        options={{
+          tabBarIcon: ({ color, size }) => (
+            <MaterialCommunityIcons name="briefcase" color={color} size={size} />
           ),
         }}
       />

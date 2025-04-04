@@ -99,13 +99,13 @@ const Services: React.FC = ({ route, navigation }:any) => {
     if (error) return <Text>Error: {error}</Text>;
     return (
         <View style={styles.container}>
-            <Navbar title='Services' />
+            {/* <Navbar title='Services' /> */}
             <SearchBar
                 placeholder="Search services..."
                 onChangeText={setSearchText}
                 value={searchText}
             />
-            <View style={{ marginTop: hp(5) }}>
+            <View style={{ marginTop: hp(8) }}>
                 <View style={styles.categoryContainer}>
                     {categories.map((category) => (
                         <TouchableOpacity
