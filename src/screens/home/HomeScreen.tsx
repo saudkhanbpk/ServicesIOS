@@ -1,5 +1,16 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { StyleSheet, View, Text, TouchableOpacity, Alert, ActivityIndicator, FlatList } from 'react-native';
+import { 
+    StyleSheet, 
+    View, 
+    Text, 
+    TouchableOpacity, 
+    Alert, 
+    ActivityIndicator, 
+    FlatList,
+    Platform,
+    SafeAreaView,
+    RefreshControl
+} from 'react-native';
 import auth from '@react-native-firebase/auth';
 import firestore from '@react-native-firebase/firestore';
 import Navbar from '../../components/Navbar';
@@ -21,16 +32,22 @@ import PostCard from '../../components/PostCard';
 import { fetchPosts } from '../../store/slices/postSlice';
 
 const HomeScreen: React.FC = ({ route, navigation }: any) => {
-
     const [searchText, setSearchText] = useState('');
     const [selectedCategory, setSelectedCategory] = useState('Home');
     const [userRole, setUserRole] = useState<'user' | 'serviceProvider' | null>(null);
+    const [refreshing, setRefreshing] = useState(false);
     const dispatch = useDispatch<AppDispatch>();
     const { allServices, isLoading, error } = useSelector((state: RootState) => state.services);
     const { posts, isLoading: postsLoading } = useSelector((state: RootState) => state.posts);
     const [filteredPosts, setFilteredPosts] = useState(posts);
     const [focusedIndex, setFocusedIndex] = useState(null);
-    const viewabilityConfig = { viewAreaCoveragePercentThreshold: 50 };
+    
+    // Improved viewability configuration for better performance
+    const viewabilityConfig = { 
+        viewAreaCoveragePercentThreshold: 60,
+        minimumViewTime: 300
+    };
+    
     const viewabilityConfigCallbackPairs = useRef([
         {
             viewabilityConfig,
@@ -43,11 +60,24 @@ const HomeScreen: React.FC = ({ route, navigation }: any) => {
     ]).current;
 
     const user = useSelector((state: RootState) => state.users.user, shallowEqual);
-    const categories = useMemo(() => ['Home', 'Education', 'Beauty', 'Innovation', 'Others'], []);
+    // Added Fashion and Technology categories
+    const categories = useMemo(() => ['Home', 'Education', 'Fashion', 'Beauty', 'Technology', 'Innovation', 'Others'], []);
     const prevServicesRef = useRef(allServices);
+
+    // Handle refresh
+    const onRefresh = useCallback(() => {
+        setRefreshing(true);
+        Promise.all([
+            dispatch(fetchServices()),
+            dispatch(fetchPosts())
+        ]).finally(() => {
+            setRefreshing(false);
+        });
+    }, [dispatch]);
 
     useEffect(() => {
         dispatch(fetchServices());
+        dispatch(fetchPosts());
         return () => { dispatch(clearServices()); };
     }, [dispatch]);
 
@@ -74,13 +104,17 @@ const HomeScreen: React.FC = ({ route, navigation }: any) => {
         fetchUserRole();
     }, []);
 
+    useEffect(() => {
+        setFilteredPosts(posts);
+    }, [posts]);
+
     const handleserviceProvider = useCallback(() => {
         navigation.navigate(userRole === 'serviceProvider' ? 'MyServices' : 'Register');
     }, [userRole, navigation]);
 
     const navigateToServiceDetail = useCallback(
-        (allServices: any) => {
-            navigation.navigate('ServiceDetail', { serviceId: allServices?.id });
+        (service: any) => {
+            navigation.navigate('ServiceDetail', { serviceId: service?.id });
         },
         [navigation]
     );
@@ -92,17 +126,29 @@ const HomeScreen: React.FC = ({ route, navigation }: any) => {
         );
     }, [allServices, selectedCategory, searchText]);
 
-    if (isLoading) return <ActivityIndicator size="large" color="#0000ff" />;
-    if (error) return <Text>Error: {error}</Text>;
+    if (isLoading && !refreshing) return (
+        <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color="#283891" />
+        </View>
+    );
+    
+    if (error) return (
+        <View style={styles.errorContainer}>
+            <Text style={styles.errorText}>Error: {error}</Text>
+            <TouchableOpacity style={styles.retryButton} onPress={onRefresh}>
+                <Text style={styles.retryText}>Retry</Text>
+            </TouchableOpacity>
+        </View>
+    );
 
-    // Safe check for the starting price before applying toLocaleString
+    // Format price safely
     const formatPrice = (price: any) => {
         return typeof price === 'number' || typeof price === 'string' ? 
             price.toLocaleString() : 'N/A';
     };
 
     return (
-        <View style={styles.container}>
+        <SafeAreaView style={styles.safeArea}>
             <Navbar
                 title="Discuss & Discover"
                 searchBar={
@@ -119,7 +165,7 @@ const HomeScreen: React.FC = ({ route, navigation }: any) => {
                             horizontal
                             keyExtractor={(item) => item}
                             showsHorizontalScrollIndicator={false}
-                            contentContainerStyle={{ paddingHorizontal: wp(2.5), marginTop: hp(1) }}
+                            contentContainerStyle={styles.categoriesContainer}
                             renderItem={({ item: category }) => (
                                 <TouchableOpacity
                                     style={[
@@ -128,7 +174,12 @@ const HomeScreen: React.FC = ({ route, navigation }: any) => {
                                     ]}
                                     onPress={() => setSelectedCategory(category)}
                                 >
-                                    <Text style={styles.categoryText}>{category}</Text>
+                                    <Text style={[
+                                        styles.categoryText,
+                                        selectedCategory === category && styles.selectedCategoryText
+                                    ]}>
+                                        {category}
+                                    </Text>
                                 </TouchableOpacity>
                             )}
                         />
@@ -136,97 +187,164 @@ const HomeScreen: React.FC = ({ route, navigation }: any) => {
                 }
             />
 
-            <View style={{ marginTop: hp(8) }}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: wp(2.5) }}>
-                    <Text style={{ fontSize: wp(4.5), fontWeight: 'bold' }}>Popular Services</Text>
-                    <TouchableOpacity onPress={() => Alert.alert('See More')}>
-                        <Text style={{ fontSize: wp(3.7), color: '#283891' }}>See More</Text>
-                    </TouchableOpacity>
-                </View>
-            </View>
-
             <FlatList
-                data={filteredServices}
-                keyExtractor={(item, index) => (item.id ? item.id.toString() : index.toString())}
-                initialNumToRender={10}
-                maxToRenderPerBatch={5}
-                numColumns={2}
-                windowSize={5}
-                removeClippedSubviews={true}
-                showsVerticalScrollIndicator={false}
-                renderItem={({ item, index }) => (
-                    <View style={{ width: "50%" }}>
-                        <HomeServiceCard
-                            images={item.images}
-                            videos={item.videos}
-                            name={user?.business || 'Unknown'}
-                            price={formatPrice(item.startingPrice)}
-                            description={item.description}
-                            location={item.location}
-                            availableTime={item.availableTime}
-                            onPress={() => navigateToServiceDetail(item)}
-                            isFocused={index === focusedIndex}
+                ListHeaderComponent={
+                    <>
+                        <View style={styles.sectionHeader}>
+                            <Text style={styles.sectionTitle}>Popular Services</Text>
+                            <TouchableOpacity onPress={() => navigation.navigate('Services')}>
+                                <Text style={styles.seeMoreText}>See More</Text>
+                            </TouchableOpacity>
+                        </View>
+                        
+                        {/* Popular Services Grid */}
+                        <FlatList
+                            data={filteredServices.slice(0, 4)}
+                            keyExtractor={(item, index) => (item.id ? item.id.toString() : index.toString())}
+                            numColumns={2}
+                            scrollEnabled={false}
+                            renderItem={({ item, index }) => (
+                                <View style={styles.cardWrapper}>
+                                    <HomeServiceCard
+                                        images={item.images}
+                                        videos={item.videos}
+                                        name={user?.business || 'Unknown'}
+                                        price={formatPrice(item.startingPrice)}
+                                        description={item.description}
+                                        location={item.location}
+                                        availableTime={item.availableTime}
+                                        onPress={() => navigateToServiceDetail(item)}
+                                        isFocused={index === focusedIndex}
+                                    />
+                                </View>
+                            )}
+                            contentContainerStyle={styles.servicesGrid}
                         />
-                    </View>
-                )}
-                contentContainerStyle={styles.servicesContainer}
-                showsVerticalScrollIndicator={false}
-                viewabilityConfigCallbackPairs={viewabilityConfigCallbackPairs}
-            />
-
-            {/* Recent Discussions Section */}
-            <View style={{ marginTop: hp(4) }}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: wp(2.5) }}>
-                    <Text style={{ fontSize: wp(4.5), fontWeight: 'bold' }}>Recent Discussions</Text>
-                    <TouchableOpacity onPress={() => Alert.alert('See All')}>
-                        <Text style={{ fontSize: wp(3.7), color: '#283891' }}>See All</Text>
-                    </TouchableOpacity>
-                </View>
-            </View>
-
-            <FlatList
-                data={filteredPosts}
+                        
+                        {/* Recent Discussions Header */}
+                        <View style={styles.sectionHeader}>
+                            <Text style={styles.sectionTitle}>Recent Discussions</Text>
+                            <TouchableOpacity onPress={() => navigation.navigate('Discussion')}>
+                                <Text style={styles.seeMoreText}>See All</Text>
+                            </TouchableOpacity>
+                        </View>
+                    </>
+                }
+                data={filteredPosts.slice(0, 3)}
                 keyExtractor={item => item.id}
                 renderItem={({ item }) => (
                     <PostCard post={item} userId={user?.uid} />
                 )}
-                refreshing={false}
-                onRefresh={() => dispatch(fetchPosts())}
-                contentContainerStyle={styles.listContainer}
+                refreshControl={
+                    <RefreshControl
+                        refreshing={refreshing}
+                        onRefresh={onRefresh}
+                        colors={['#283891']}
+                        tintColor={'#283891'}
+                    />
+                }
+                contentContainerStyle={styles.mainListContainer}
                 showsVerticalScrollIndicator={false}
             />
-        </View>
+        </SafeAreaView>
     );
 };
 
 const styles = StyleSheet.create({
+    safeArea: {
+        flex: 1,
+        backgroundColor: '#fff',
+    },
     container: {
         flex: 1,
         backgroundColor: '#fff',
     },
+    loadingContainer: {
+        flex: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+        backgroundColor: '#fff',
+    },
+    errorContainer: {
+        flex: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+        backgroundColor: '#fff',
+        padding: wp(5),
+    },
+    errorText: {
+        fontSize: wp(4),
+        color: '#ff3b30',
+        textAlign: 'center',
+        marginBottom: hp(2),
+    },
+    retryButton: {
+        padding: wp(3),
+        backgroundColor: '#283891',
+        borderRadius: wp(2),
+    },
+    retryText: {
+        color: '#fff',
+        fontWeight: '600',
+    },
     categoryWrapper: {
-        marginBottom: hp(0),
+        marginBottom: 0,
+    },
+    categoriesContainer: {
+        paddingHorizontal: wp(2.5), 
+        marginTop: hp(1),
+        paddingBottom: hp(1),
     },
     categoryButton: {
-        paddingVertical: hp(0.6),
-        paddingHorizontal: wp(2),
-        borderRadius: wp(2),
-        backgroundColor: '#FFF',
-        marginVertical: hp(0.8),
+        paddingVertical: hp(0.8),
+        paddingHorizontal: wp(3),
+        borderRadius: wp(5),
+        backgroundColor: '#f5f5f5',
+        marginHorizontal: wp(1),
+        marginVertical: hp(0.5),
+        borderWidth: 1,
+        borderColor: '#f0f0f0',
     },
     selectedCategoryButton: {
-        backgroundColor: '#ccc',
+        backgroundColor: '#283891',
     },
     categoryText: {
-        color: '#000',
+        color: '#555',
+        fontSize: wp(3.5),
+        fontWeight: '500',
+    },
+    selectedCategoryText: {
+        color: '#fff',
+        fontWeight: '600',
+    },
+    sectionHeader: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        paddingHorizontal: wp(4),
+        marginTop: hp(2),
+        marginBottom: hp(1),
+    },
+    sectionTitle: {
+        fontSize: wp(4.5),
+        fontWeight: 'bold',
+        color: '#222',
+    },
+    seeMoreText: {
         fontSize: wp(3.7),
+        color: '#283891',
+        fontWeight: '600',
     },
-    servicesContainer: {
-        paddingBottom: hp(4),
+    servicesGrid: {
+        paddingHorizontal: wp(2),
     },
-    listContainer: {
-        paddingHorizontal: wp(2.5),
+    cardWrapper: {
+        width: '50%',
+        padding: wp(1),
     },
-});
+    mainListContainer: {
+        paddingBottom: hp(10),
+    },
+})
 
 export default HomeScreen;

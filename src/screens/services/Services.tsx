@@ -1,5 +1,16 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { StyleSheet, View, Text, TouchableOpacity, Alert, ActivityIndicator, FlatList } from 'react-native';
+import { 
+    StyleSheet, 
+    View, 
+    Text, 
+    TouchableOpacity, 
+    Alert, 
+    ActivityIndicator, 
+    FlatList, 
+    SafeAreaView,
+    RefreshControl,
+    Platform
+} from 'react-native';
 import auth from '@react-native-firebase/auth';
 import firestore from '@react-native-firebase/firestore';
 import Navbar from '../../components/Navbar';
@@ -19,20 +30,24 @@ import {
 // type ServicesProps = NativeStackScreenProps<RootStackParamList, 'Services'>;
 
 const Services: React.FC = ({ route, navigation }:any) => {
-    
     const [searchText, setSearchText] = useState('');
     const [selectedCategory, setSelectedCategory] = useState('Home');
     const [userRole, setUserRole] = useState<'user' | 'serviceProvider' | null>(null);
-    // const [loading, setLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
+    
     const dispatch = useDispatch<AppDispatch>();
     // const { allServices, isLoading, error } = useSelector((state: RootState) => state.services);
     const { allServices, isLoading, error } = useSelector(
         (state: RootState) => state.services,
-        
     );
     console.log("allservice:",allServices);
     const [focusedIndex, setFocusedIndex] = useState(null);
-    const viewabilityConfig = { viewAreaCoveragePercentThreshold: 50 };
+    
+    // Improved viewability config
+    const viewabilityConfig = { 
+        viewAreaCoveragePercentThreshold: 60,
+        minimumViewTime: 300
+    };
 
     const viewabilityConfigCallbackPairs = useRef([
         {
@@ -45,11 +60,30 @@ const Services: React.FC = ({ route, navigation }:any) => {
         },
     ]).current;
 
-
     // console.log('services:', services);
     const user = useSelector((state: RootState) => state.users.user, shallowEqual);
-    const categories = useMemo(() => ['Home', 'Education', 'Beauty', 'Innovation', 'Others'], []);
+    // Extended categories for more options
+    const categories = useMemo(() => [
+        'Home', 
+        'Education', 
+        'Fashion',
+        'Beauty', 
+        'Technology',
+        'Innovation', 
+        'Wellness',
+        'Others'
+    ], []);
+    
     const prevServicesRef = useRef(allServices);
+
+    // Handle refresh
+    const onRefresh = useCallback(() => {
+        setRefreshing(true);
+        dispatch(fetchServices())
+            .finally(() => {
+                setRefreshing(false);
+            });
+    }, [dispatch]);
 
     useEffect(() => {
         dispatch(fetchServices());
@@ -79,13 +113,12 @@ const Services: React.FC = ({ route, navigation }:any) => {
         fetchUserRole();
     }, []);
 
-
     const handleserviceProvider = useCallback(() => {
         navigation.navigate(userRole === 'serviceProvider' ? 'MyServices' : 'Register');
     }, [userRole, navigation]);
     const navigateToServiceDetail = useCallback(
-        (allServices: any) => {
-            navigation.navigate('ServiceDetail', { serviceId: allServices?.id });
+        (service: any) => {
+            navigation.navigate('ServiceDetail', { serviceId: service?.id });
         },
         [navigation]
     );
@@ -95,18 +128,31 @@ const Services: React.FC = ({ route, navigation }:any) => {
             (searchText ? service.description.toLowerCase().includes(searchText.toLowerCase()) : true)
         );
     }, [allServices, selectedCategory, searchText]);
-    if (isLoading) return <ActivityIndicator size="large" color="#0000ff" />;
-    if (error) return <Text>Error: {error}</Text>;
+    
+    if (isLoading && !refreshing) return (
+        <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color="#283891" />
+        </View>
+    );
+    
+    if (error) return (
+        <View style={styles.errorContainer}>
+            <Text style={styles.errorText}>Error: {error}</Text>
+            <TouchableOpacity style={styles.retryButton} onPress={onRefresh}>
+                <Text style={styles.retryText}>Retry</Text>
+            </TouchableOpacity>
+        </View>
+    );
+    
     return (
-        <View style={styles.container}>
-            {/* <Navbar title='Services' /> */}
+        <SafeAreaView style={styles.safeArea}>
             <Navbar
-                title="Discuss & Discover"
+                title="Services"
                 searchBar={
                     <SearchBar
                         value={searchText}
                         onChangeText={setSearchText}
-                        placeholder="Search services or categories"
+                        placeholder="Search services..."
                     />
                 }
                 categories={
@@ -116,7 +162,7 @@ const Services: React.FC = ({ route, navigation }:any) => {
                             horizontal
                             keyExtractor={(item) => item}
                             showsHorizontalScrollIndicator={false}
-                            contentContainerStyle={{ paddingHorizontal: wp(2.5), marginTop: hp(1) }}
+                            contentContainerStyle={styles.categoriesContainer}
                             renderItem={({ item: category }) => (
                                 <TouchableOpacity
                                     style={[
@@ -125,110 +171,182 @@ const Services: React.FC = ({ route, navigation }:any) => {
                                     ]}
                                     onPress={() => setSelectedCategory(category)}
                                 >
-                                    <Text style={styles.categoryText}>{category}</Text>
+                                    <Text style={[
+                                        styles.categoryText,
+                                        selectedCategory === category && styles.selectedCategoryText
+                                    ]}>
+                                        {category}
+                                    </Text>
                                 </TouchableOpacity>
                             )}
                         />
                     </View>
                 }
             />
-            {/* <SearchBar
-                placeholder="Search services..."
-                onChangeText={setSearchText}
-                value={searchText}
-            /> */}
-            {/* <View style={{ marginTop: hp(8) }}>
-                <View style={styles.categoryContainer}>
-                    {categories.map((category) => (
-                        <TouchableOpacity
-                            key={category}
-                            style={[
-                                styles.categoryButton,
-                                selectedCategory === category && styles.selectedCategoryButton,
-                            ]}
-                            onPress={() => setSelectedCategory(category)}
-                        >
-                            <Text style={styles.categoryText}>{category}</Text>
-                        </TouchableOpacity>
-                    ))}
-                </View>
-            </View> */}
-            <FlatList
-                data={filteredServices}
-                keyExtractor={(item, index) => (item.id ? item.id.toString() : index.toString())}
-                initialNumToRender={10}
-                maxToRenderPerBatch={5}
-                windowSize={5}
-                removeClippedSubviews={true}
-                showsVerticalScrollIndicator={false}
-                renderItem={({ item, index }) => (
-                    <ServiceCard
-                        images={item.images}
-                        videos={item.videos}
-                        name={user?.business || 'Unknown'}
-                        price={item.startingPrice}
-                        description={item.description}
-                        location={item.location}
-                        availableTime={item.availableTime}
-                        onPress={() => navigateToServiceDetail(item)}
-                        isFocused={index === focusedIndex}
+            
+            <View style={styles.servicesListContainer}>
+                {filteredServices.length === 0 ? (
+                    <View style={styles.emptyContainer}>
+                        <Text style={styles.emptyText}>No services found in this category</Text>
+                        <Text style={styles.emptySubText}>Try selecting a different category or check back later</Text>
+                    </View>
+                ) : (
+                    <FlatList
+                        data={filteredServices}
+                        keyExtractor={(item, index) => (item.id ? item.id.toString() : index.toString())}
+                        initialNumToRender={8}
+                        maxToRenderPerBatch={4}
+                        windowSize={5}
+                        removeClippedSubviews={true}
+                        showsVerticalScrollIndicator={false}
+                        renderItem={({ item, index }) => (
+                            <ServiceCard
+                                images={item.images}
+                                videos={item.videos}
+                                name={user?.business || 'Unknown'}
+                                price={item.startingPrice}
+                                description={item.description}
+                                location={item.location}
+                                availableTime={item.availableTime}
+                                onPress={() => navigateToServiceDetail(item)}
+                                isFocused={index === focusedIndex}
+                            />
+                        )}
+                        refreshControl={
+                            <RefreshControl
+                                refreshing={refreshing}
+                                onRefresh={onRefresh}
+                                colors={['#283891']}
+                                tintColor={'#283891'}
+                            />
+                        }
+                        contentContainerStyle={styles.servicesContainer}
+                        viewabilityConfigCallbackPairs={viewabilityConfigCallbackPairs}
                     />
                 )}
-                contentContainerStyle={styles.servicesContainer}
-                showsVerticalScrollIndicator={false}
-                viewabilityConfigCallbackPairs={viewabilityConfigCallbackPairs}
-            />
+            </View>
 
-            <CustomButton
-                title={userRole === 'serviceProvider' ? 'My Services' : 'Become a Service Provider'}
-                onPress={handleserviceProvider}
-                style={{ width: wp(80), height: hp(6), backgroundColor: '#283891', marginBottom: hp(1) }}
-            />
-        </View>
+            <View style={styles.buttonContainer}>
+                <CustomButton
+                    title={userRole === 'serviceProvider' ? 'My Services' : 'Become a Service Provider'}
+                    onPress={handleserviceProvider}
+                    style={styles.providerButton}
+                />
+            </View>
+        </SafeAreaView>
     );
 };
 
 const styles = StyleSheet.create({
+    safeArea: {
+        flex: 1,
+        backgroundColor: '#fff',
+    },
     container: {
         flex: 1,
         backgroundColor: '#fff',
     },
-    scrollContainer: {
-        flexGrow: 1,
-        paddingVertical: hp(1.5),
+    loadingContainer: {
+        flex: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+        backgroundColor: '#fff',
+    },
+    errorContainer: {
+        flex: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+        backgroundColor: '#fff',
+        padding: wp(5),
+    },
+    errorText: {
+        fontSize: wp(4),
+        color: '#ff3b30',
+        textAlign: 'center',
+        marginBottom: hp(2),
+    },
+    retryButton: {
+        padding: wp(3),
+        backgroundColor: '#283891',
+        borderRadius: wp(2),
+    },
+    retryText: {
+        color: '#fff',
+        fontWeight: '600',
     },
     categoryWrapper: {
-        marginTop: hp(2.5),
+        marginBottom: 0,
     },
-    categoryContainer: {
-        flexDirection: 'row',
-        justifyContent: 'space-around',
-        flexWrap: 'wrap',
-        paddingHorizontal: wp(2.5),
+    categoriesContainer: {
+        paddingHorizontal: wp(2.5), 
+        marginTop: hp(1),
+        paddingBottom: hp(1),
     },
     categoryButton: {
-        paddingVertical: hp(1.2),
-        paddingHorizontal: wp(2),
-        borderRadius: wp(2),
-        backgroundColor: '#FFF',
-        marginVertical: hp(0.8),
+        paddingVertical: hp(0.8),
+        paddingHorizontal: wp(3),
+        borderRadius: wp(5),
+        backgroundColor: '#f5f5f5',
+        marginHorizontal: wp(1),
+        marginVertical: hp(0.5),
+        borderWidth: 1,
+        borderColor: '#f0f0f0',
     },
     selectedCategoryButton: {
-        backgroundColor: '#ccc',
+        backgroundColor: '#283891',
     },
     categoryText: {
-        color: '#000',
-        fontSize: wp(3.7),
+        color: '#555',
+        fontSize: wp(3.5),
+        fontWeight: '500',
+    },
+    selectedCategoryText: {
+        color: '#fff',
+        fontWeight: '600',
+    },
+    servicesListContainer: {
+        flex: 1,
+        marginTop: Platform.OS === 'ios' ? hp(1) : 0,
+    },
+    emptyContainer: {
+        flex: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+        paddingHorizontal: wp(6),
+    },
+    emptyText: {
+        fontSize: wp(4.5),
+        fontWeight: 'bold',
+        color: '#555',
+        marginBottom: hp(1),
+    },
+    emptySubText: {
+        fontSize: wp(3.8),
+        color: '#888',
+        textAlign: 'center',
     },
     servicesContainer: {
-        paddingBottom: hp(4),
+        paddingHorizontal: wp(2.5),
+        paddingBottom: hp(Platform.OS === 'ios' ? 12 : 10),
     },
-    LoginBtn: {
+    buttonContainer: {
+        position: 'absolute',
+        bottom: Platform.OS === 'ios' ? hp(4) : hp(2),
+        left: 0,
+        right: 0,
+        alignItems: 'center',
+    },
+    providerButton: { 
+        width: wp(80), 
+        height: hp(6), 
         backgroundColor: '#283891',
-        height: hp(6.5),
-        alignSelf: 'center',
-        marginVertical: hp(2),
-    },
+        borderRadius: wp(10),
+        shadowColor: '#000',
+        shadowOpacity: 0.2,
+        shadowRadius: 5,
+        shadowOffset: { width: 0, height: 2 },
+        elevation: 4,
+    }
 });
 
 export default Services;

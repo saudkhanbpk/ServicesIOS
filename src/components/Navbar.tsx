@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, Platform, SafeAreaView } from 'react-native';
 import { widthPercentageToDP as wp, heightPercentageToDP as hp } from 'react-native-responsive-screen';
 
 interface NavbarProps {
@@ -9,33 +9,44 @@ interface NavbarProps {
 }
 
 const Navbar: React.FC<NavbarProps> = ({ title, searchBar, categories }) => {
+  const isIOS = Platform.OS === 'ios';
+  
   return (
-    <View style={styles.container}>
-      {/* Top row: Title and Search */}
-      <View style={styles.headerRow}>
-        <Text style={styles.titleText}>{title}</Text>
-        {searchBar}
-      </View>
+    <SafeAreaView style={styles.safeArea}>
+      <View style={styles.container}>
+        {/* Top row: Title and Search */}
+        <View style={styles.headerRow}>
+          <Text style={styles.titleText}>{title}</Text>
+          <View style={styles.searchContainer}>
+            {searchBar}
+          </View>
+        </View>
 
-      {/* Categories Row */}
-      <View style={styles.categoryRow}>
-        {categories}
+        {/* Categories Row */}
+        <View style={styles.categoryRow}>
+          {categories}
+        </View>
       </View>
-    </View>
+    </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
+  safeArea: {
+    backgroundColor: '#fff',
+    paddingTop: Platform.OS === 'ios' ? 0 : hp(1.5),
+  },
   container: {
     backgroundColor: '#fff',
-    paddingHorizontal: wp('4%'),
-    paddingTop: hp('1.5%'),
-    paddingBottom: hp('0.5%'),
+    paddingHorizontal: wp(4),
+    paddingTop: Platform.OS === 'ios' ? hp(1) : 0,
+    paddingBottom: hp(0.5),
     elevation: 4,
     shadowColor: '#000',
     shadowOpacity: 0.1,
     shadowRadius: 4,
     shadowOffset: { width: 0, height: 2 },
+    zIndex: 100,
   },
   headerRow: {
     flexDirection: 'row',
@@ -43,15 +54,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   titleText: {
-    fontSize: wp('4.5%'),
+    fontSize: wp(5),
     fontWeight: '700',
-    color: '#222',
+    color: '#283891',
+    flex: 1,
+  },
+  searchContainer: {
+    flex: Platform.OS === 'ios' && Platform.isPad === false ? 3 : 2,
   },
   categoryRow: {
     flexDirection: 'row',
-    marginTop: hp('1.5%'),
+    marginTop: hp(1.5),
     flexWrap: 'wrap',
-    gap: wp('2%'),
+    justifyContent: 'flex-start',
+    gap: wp(2),
   },
 });
 

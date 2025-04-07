@@ -1,7 +1,8 @@
 import React from 'react';
-import { Text, TouchableOpacity, Animated } from 'react-native';
+import { Text, TouchableOpacity, Animated, Platform } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
+import { widthPercentageToDP as wp, heightPercentageToDP as hp } from 'react-native-responsive-screen';
 import HomeStack from './HomeStack';
 import DiscussionStack from './DiscussionStack';
 import ProfileStack from './ProfileStack';
@@ -10,36 +11,55 @@ import ServicesStack from './ServicesStack';
 const Tab = createBottomTabNavigator();
 
 export default function BottomTabNavigator() {
+  // Check if the device is an iPhone 16 Pro (or similar)
+  const isIPhone16Pro = Platform.OS === 'ios' && (Platform.isPad === false && Platform.constants?.interfaceIdiom === 'phone' && (height > 800));
+  
   return (
     <Tab.Navigator
-    screenOptions={{
-      headerShown: false,
-      tabBarActiveTintColor: '#007bff',
-      tabBarInactiveTintColor: '#8e8e8e',
-      tabBarHideOnKeyboard: true,
-      tabBarStyle: {
-        backgroundColor: '#fff',
-        paddingBottom: 10, // Adjust padding at the bottom
-        paddingTop: 5, // Adjust padding at the top
-        height: 60, // Increase height for better spacing
-        borderTopWidth: 1,
-        borderTopColor: '#ddd',
-        elevation: 5, // Adds a shadow on Android
-        shadowOpacity: 0.1, // Adds a shadow on iOS
-        shadowRadius: 4,
-      },
-      tabBarLabelStyle: {
-        fontSize: 14, // Adjust label font size
-        fontWeight: '600',
-      },
-    }}
-  >
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: '#283891',
+        tabBarInactiveTintColor: '#8e8e8e',
+        tabBarHideOnKeyboard: true,
+        tabBarStyle: {
+          backgroundColor: '#fff',
+          paddingBottom: Platform.OS === 'ios' ? hp(2) : hp(1), // More padding for iOS
+          paddingTop: hp(0.8),
+          height: Platform.OS === 'ios' ? hp(9) : hp(8), // Adjusted for iPhone
+          borderTopWidth: 1,
+          borderTopColor: '#e0e0e0',
+          elevation: 8,
+          shadowOpacity: 0.2,
+          shadowRadius: 5,
+          shadowOffset: { width: 0, height: -3 },
+          shadowColor: '#000',
+        },
+        tabBarLabelStyle: {
+          fontSize: wp(3.2),
+          fontWeight: '600',
+          marginBottom: Platform.OS === 'ios' ? hp(0.8) : 0,
+        },
+      }}
+    >
       <Tab.Screen
         name="Home"
         component={HomeStack}
         options={{
-          tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="home" color={color} size={size} />
+          tabBarIcon: ({ color, size, focused }) => {
+            const iconSize = focused ? wp(7) : wp(6);
+            return (
+              <MaterialCommunityIcons name="home" color={color} size={iconSize} />
+            );
+          },
+          tabBarLabel: ({ color, focused }) => (
+            <Text style={{ 
+              color, 
+              fontSize: wp(3.2), 
+              fontWeight: focused ? '700' : '500',
+              marginBottom: Platform.OS === 'ios' ? hp(0.8) : 0 
+            }}>
+              Home
+            </Text>
           ),
         }}
       />
@@ -47,104 +67,105 @@ export default function BottomTabNavigator() {
         name="Services"
         component={ServicesStack}
         options={{
-          tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="briefcase" color={color} size={size} />
+          tabBarIcon: ({ color, size, focused }) => {
+            const iconSize = focused ? wp(7) : wp(6);
+            return (
+              <MaterialCommunityIcons name="briefcase" color={color} size={iconSize} />
+            );
+          },
+          tabBarLabel: ({ color, focused }) => (
+            <Text style={{ 
+              color, 
+              fontSize: wp(3.2), 
+              fontWeight: focused ? '700' : '500',
+              marginBottom: Platform.OS === 'ios' ? hp(0.8) : 0
+            }}>
+              Services
+            </Text>
           ),
         }}
       />
-      {/* <Tab.Screen
+  
+      <Tab.Screen
         name="Discussion"
         component={DiscussionStack}
         options={({ navigation }) => ({
-            tabBarIcon: ({ color, focused }) => {
-              const scaleValue = React.useRef(new Animated.Value(focused ? 1.2 : 1.0)).current;
+          tabBarIcon: ({ color, focused }) => {
+            // Animated plus button for Discussion tab
+            const scaleValue = React.useRef(new Animated.Value(focused ? 1.2 : 1.0)).current;
 
-              React.useEffect(() => {
-                Animated.timing(scaleValue, {
-                  toValue: focused ? 1.2 : 1.0,
-                  duration: 200,
-                  useNativeDriver: true,
-                }).start();
-              }, [focused]);
+            React.useEffect(() => {
+              Animated.timing(scaleValue, {
+                toValue: focused ? 1.2 : 1.0,
+                duration: 200,
+                useNativeDriver: true,
+              }).start();
+            }, [focused]);
 
-              return focused ? (
-                <Animated.View
-                  style={{
-                    transform: [{ scale: scaleValue }],
-                    position: 'absolute',
-                    bottom: 10, // Adjust position
-                    width: 48,
-                    height: 48,
-                    justifyContent: 'center',
-                    alignItems: 'center',
-                    backgroundColor: '#273AA1', // Blue background
-                    borderRadius: 30,
-                    // shadowColor: '#000',
-                    // shadowOpacity: 0.3,
-                    // shadowRadius: 5,
-                    // elevation: 6,
-                  }}
-                >
-                  <MaterialCommunityIcons name="plus" color="#fff" size={42} />
-                </Animated.View>
-              ) : (
-                <MaterialCommunityIcons name="forum" color={color} size={30} />
-              );
-            },
-
-            tabBarLabel: ({ focused }) => (
-              <Text style={{ color: '#000', fontSize: 14, marginBottom: 0 }}>
-                {focused ? 'Create Post' : 'Discussion'}
-              </Text>
-            ),
-
-            tabBarButton: (props) => (
-              <TouchableOpacity
-                {...props}
-                onPress={() => {
-                  const isFocused = props.accessibilityState?.selected ?? false;
-                  if (!isFocused) {
-                    props.onPress();
-                  } else {
-                    navigation.navigate('Discussion', { screen: 'CreatePost' });
-                  }
+            return focused ? (
+              <Animated.View
+                style={{
+                  transform: [{ scale: scaleValue }],
+                  position: 'absolute',
+                  bottom: Platform.OS === 'ios' ? hp(1.5) : hp(0.5),
+                  width: wp(12),
+                  height: wp(12),
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  backgroundColor: '#283891',
+                  borderRadius: wp(6),
+                  shadowColor: '#000',
+                  shadowOpacity: 0.3,
+                  shadowRadius: 5,
+                  elevation: 6,
                 }}
-              />
-            ),
-          })}
-        /> */}
-  <Tab.Screen
-  name="Discussion"
-  component={DiscussionStack}
-  options={({ navigation }) => ({
-    tabBarIcon: ({ color }) => (
-      <MaterialCommunityIcons name="forum" color={color} size={30} />
-    ),
-    tabBarLabel: () => (
-      <Text style={{ color: '#000', fontSize: 14 }}>Discussion</Text>
-    ),
-    tabBarButton: (props) => {
-      return (
-        <TouchableOpacity
-          onPress={() => {
-            props.onPress?.(); // safe call
-          }}
-          activeOpacity={0.7}
-          style={props.style} // apply default styles if needed
-        >
-          {props.children}
-        </TouchableOpacity>
-      );
-    },
-  })}
-/>
+              >
+                <MaterialCommunityIcons name="forum" color="#fff" size={wp(6)} />
+              </Animated.View>
+            ) : (
+              <MaterialCommunityIcons name="forum" color={color} size={wp(6)} />
+            );
+          },
+          tabBarLabel: ({ focused }) => (
+            <Text style={{ 
+              color: focused ? '#283891' : '#8e8e8e', 
+              fontSize: wp(3.2), 
+              fontWeight: focused ? '700' : '500',
+              marginBottom: Platform.OS === 'ios' ? hp(0.8) : 0
+            }}>
+              Discussion
+            </Text>
+          ),
+          tabBarButton: (props) => (
+            <TouchableOpacity
+              {...props}
+              onPress={() => navigation.navigate('Discussion', { screen: 'Posts' })}
+              activeOpacity={0.7}
+              style={props.style}
+            />
+          ),
+        })}
+      />
 
       <Tab.Screen
         name="Profile"
         component={ProfileStack}
         options={{
-          tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="account" color={color} size={size} />
+          tabBarIcon: ({ color, size, focused }) => {
+            const iconSize = focused ? wp(7) : wp(6);
+            return (
+              <MaterialCommunityIcons name="account" color={color} size={iconSize} />
+            );
+          },
+          tabBarLabel: ({ color, focused }) => (
+            <Text style={{ 
+              color, 
+              fontSize: wp(3.2), 
+              fontWeight: focused ? '700' : '500',
+              marginBottom: Platform.OS === 'ios' ? hp(0.8) : 0
+            }}>
+              Profile
+            </Text>
           ),
         }}
       />
