@@ -5,36 +5,32 @@ import firestore from '@react-native-firebase/firestore';
 import Navbar from '../../components/Navbar';
 import SearchBar from '../../components/SearchBar';
 import ServiceCard from '../../components/ServiceCard';
-// import { NativeStackScreenProps } from '@react-navigation/native-stack';
-// import { RootStackParamList } from '../../routes/route.types';
 import { useDispatch, useSelector, shallowEqual } from 'react-redux';
 import { fetchServices, clearServices } from '../../store/slices/servicesSlice';
 import { RootState, AppDispatch } from '../../store/Store';
 import CustomButton from '../../components/CustomButton';
+import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+
 import {
     widthPercentageToDP as wp,
     heightPercentageToDP as hp,
 } from 'react-native-responsive-screen';
 import HomeServiceCard from '../../components/home/HomeServiceCard';
+import CategoryChip from '../../components/CategoryChip';
+import PostCard from '../../components/PostCard';
+import { fetchPosts } from '../../store/slices/postSlice';
 
-// type ServicesProps = NativeStackScreenProps<RootStackParamList, 'Services'>;
+const HomeScreen: React.FC = ({ route, navigation }: any) => {
 
-const HomeScreen: React.FC = ({ route, navigation }:any) => {
-    
     const [searchText, setSearchText] = useState('');
     const [selectedCategory, setSelectedCategory] = useState('Home');
     const [userRole, setUserRole] = useState<'user' | 'serviceProvider' | null>(null);
-    // const [loading, setLoading] = useState(true);
     const dispatch = useDispatch<AppDispatch>();
-    // const { allServices, isLoading, error } = useSelector((state: RootState) => state.services);
-    const { allServices, isLoading, error } = useSelector(
-        (state: RootState) => state.services,
-        
-    );
-    console.log("allservice:",allServices);
+    const { allServices, isLoading, error } = useSelector((state: RootState) => state.services);
+    const { posts, isLoading: postsLoading } = useSelector((state: RootState) => state.posts);
+    const [filteredPosts, setFilteredPosts] = useState(posts);
     const [focusedIndex, setFocusedIndex] = useState(null);
     const viewabilityConfig = { viewAreaCoveragePercentThreshold: 50 };
-
     const viewabilityConfigCallbackPairs = useRef([
         {
             viewabilityConfig,
@@ -46,8 +42,6 @@ const HomeScreen: React.FC = ({ route, navigation }:any) => {
         },
     ]).current;
 
-
-    // console.log('services:', services);
     const user = useSelector((state: RootState) => state.users.user, shallowEqual);
     const categories = useMemo(() => ['Home', 'Education', 'Beauty', 'Innovation', 'Others'], []);
     const prevServicesRef = useRef(allServices);
@@ -57,12 +51,12 @@ const HomeScreen: React.FC = ({ route, navigation }:any) => {
         return () => { dispatch(clearServices()); };
     }, [dispatch]);
 
-    // Prevent unnecessary console logs by checking if services have changed
     useEffect(() => {
         if (prevServicesRef.current !== allServices) {
             prevServicesRef.current = allServices;
         }
     }, [allServices]);
+
     useEffect(() => {
         const fetchUserRole = async () => {
             try {
@@ -80,93 +74,127 @@ const HomeScreen: React.FC = ({ route, navigation }:any) => {
         fetchUserRole();
     }, []);
 
-
     const handleserviceProvider = useCallback(() => {
         navigation.navigate(userRole === 'serviceProvider' ? 'MyServices' : 'Register');
     }, [userRole, navigation]);
+
     const navigateToServiceDetail = useCallback(
         (allServices: any) => {
             navigation.navigate('ServiceDetail', { serviceId: allServices?.id });
         },
         [navigation]
     );
+
     const filteredServices = useMemo(() => {
         return allServices.filter(service =>
             service.category === selectedCategory &&
             (searchText ? service.description.toLowerCase().includes(searchText.toLowerCase()) : true)
         );
     }, [allServices, selectedCategory, searchText]);
+
     if (isLoading) return <ActivityIndicator size="large" color="#0000ff" />;
     if (error) return <Text>Error: {error}</Text>;
+
+    // Safe check for the starting price before applying toLocaleString
+    const formatPrice = (price: any) => {
+        return typeof price === 'number' || typeof price === 'string' ? 
+            price.toLocaleString() : 'N/A';
+    };
+
     return (
         <View style={styles.container}>
-            {/* <Navbar title='Services' /> */}
-            <SearchBar
-                placeholder="Search services..."
-                onChangeText={setSearchText}
-                value={searchText}
+            <Navbar
+                title="Discuss & Discover"
+                searchBar={
+                    <SearchBar
+                        value={searchText}
+                        onChangeText={setSearchText}
+                        placeholder="Search services or categories"
+                    />
+                }
+                categories={
+                    <View style={styles.categoryWrapper}>
+                        <FlatList
+                            data={categories}
+                            horizontal
+                            keyExtractor={(item) => item}
+                            showsHorizontalScrollIndicator={false}
+                            contentContainerStyle={{ paddingHorizontal: wp(2.5), marginTop: hp(1) }}
+                            renderItem={({ item: category }) => (
+                                <TouchableOpacity
+                                    style={[
+                                        styles.categoryButton,
+                                        selectedCategory === category && styles.selectedCategoryButton,
+                                    ]}
+                                    onPress={() => setSelectedCategory(category)}
+                                >
+                                    <Text style={styles.categoryText}>{category}</Text>
+                                </TouchableOpacity>
+                            )}
+                        />
+                    </View>
+                }
             />
+
             <View style={{ marginTop: hp(8) }}>
-               
-                <FlatList
-                    data={categories}
-                    horizontal
-                    keyExtractor={(item) => item}
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={{ paddingHorizontal: wp(2.5), marginTop: hp(1) }}
-                    renderItem={({ item: category }) => (
-                        <TouchableOpacity
-                            style={[
-                                styles.categoryButton,
-                                selectedCategory === category && styles.selectedCategoryButton,
-                            ]}
-                            onPress={() => setSelectedCategory(category)}
-                        >
-                            <Text style={styles.categoryText}>{category}</Text>
-                        </TouchableOpacity>
-                    )}
-                />
-                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: wp(2.5) }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: wp(2.5) }}>
                     <Text style={{ fontSize: wp(4.5), fontWeight: 'bold' }}>Popular Services</Text>
                     <TouchableOpacity onPress={() => Alert.alert('See More')}>
                         <Text style={{ fontSize: wp(3.7), color: '#283891' }}>See More</Text>
                     </TouchableOpacity>
                 </View>
             </View>
-            <FlatList
-    data={filteredServices}
-    keyExtractor={(item, index) => (item.id ? item.id.toString() : index.toString())}
-    initialNumToRender={10}
-    maxToRenderPerBatch={5}
-    numColumns={2}  
-    windowSize={5}
-    removeClippedSubviews={true}
-    showsVerticalScrollIndicator={false}
-    renderItem={({ item, index }) => (
-        <View style={{ width: "50%" }}>  
-            <HomeServiceCard
-                images={item.images}
-                videos={item.videos}
-                name={user?.business || 'Unknown'}
-                price={item.startingPrice}
-                description={item.description}
-                location={item.location}
-                availableTime={item.availableTime}
-                onPress={() => navigateToServiceDetail(item)}
-                isFocused={index === focusedIndex}
-            />
-        </View>
-    )}
-    contentContainerStyle={styles.servicesContainer}
-    showsVerticalScrollIndicator={false}
-    viewabilityConfigCallbackPairs={viewabilityConfigCallbackPairs}
-/>
 
-            {/* <CustomButton
-                title={userRole === 'serviceProvider' ? 'My Services' : 'Become a Service Provider'}
-                onPress={handleserviceProvider}
-                style={{ width: wp(80), height: hp(6), backgroundColor: '#283891', marginBottom: hp(1) }}
-            /> */}
+            <FlatList
+                data={filteredServices}
+                keyExtractor={(item, index) => (item.id ? item.id.toString() : index.toString())}
+                initialNumToRender={10}
+                maxToRenderPerBatch={5}
+                numColumns={2}
+                windowSize={5}
+                removeClippedSubviews={true}
+                showsVerticalScrollIndicator={false}
+                renderItem={({ item, index }) => (
+                    <View style={{ width: "50%" }}>
+                        <HomeServiceCard
+                            images={item.images}
+                            videos={item.videos}
+                            name={user?.business || 'Unknown'}
+                            price={formatPrice(item.startingPrice)}
+                            description={item.description}
+                            location={item.location}
+                            availableTime={item.availableTime}
+                            onPress={() => navigateToServiceDetail(item)}
+                            isFocused={index === focusedIndex}
+                        />
+                    </View>
+                )}
+                contentContainerStyle={styles.servicesContainer}
+                showsVerticalScrollIndicator={false}
+                viewabilityConfigCallbackPairs={viewabilityConfigCallbackPairs}
+            />
+
+            {/* Recent Discussions Section */}
+            <View style={{ marginTop: hp(4) }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: wp(2.5) }}>
+                    <Text style={{ fontSize: wp(4.5), fontWeight: 'bold' }}>Recent Discussions</Text>
+                    <TouchableOpacity onPress={() => Alert.alert('See All')}>
+                        <Text style={{ fontSize: wp(3.7), color: '#283891' }}>See All</Text>
+                    </TouchableOpacity>
+                </View>
+            </View>
+
+            <FlatList
+                data={filteredPosts}
+                keyExtractor={item => item.id}
+                renderItem={({ item }) => (
+                    <PostCard post={item} userId={user?.uid} />
+                )}
+                refreshing={false}
+                onRefresh={() => dispatch(fetchPosts())}
+                contentContainerStyle={styles.listContainer}
+                showsVerticalScrollIndicator={false}
+            />
         </View>
     );
 };
@@ -176,21 +204,11 @@ const styles = StyleSheet.create({
         flex: 1,
         backgroundColor: '#fff',
     },
-    scrollContainer: {
-        flexGrow: 1,
-        paddingVertical: hp(1.5),
-    },
     categoryWrapper: {
-        marginTop: hp(2.5),
-    },
-    categoryContainer: {
-        flexDirection: 'row',
-        justifyContent: 'space-around',
-        flexWrap: 'wrap',
-        paddingHorizontal: wp(2.5),
+        marginBottom: hp(0),
     },
     categoryButton: {
-        paddingVertical: hp(1.2),
+        paddingVertical: hp(0.6),
         paddingHorizontal: wp(2),
         borderRadius: wp(2),
         backgroundColor: '#FFF',
@@ -206,11 +224,8 @@ const styles = StyleSheet.create({
     servicesContainer: {
         paddingBottom: hp(4),
     },
-    LoginBtn: {
-        backgroundColor: '#283891',
-        height: hp(6.5),
-        alignSelf: 'center',
-        marginVertical: hp(2),
+    listContainer: {
+        paddingHorizontal: wp(2.5),
     },
 });
 

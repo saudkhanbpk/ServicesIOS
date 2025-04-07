@@ -52,7 +52,7 @@ export default function BottomTabNavigator() {
           ),
         }}
       />
-      <Tab.Screen
+      {/* <Tab.Screen
         name="Discussion"
         component={DiscussionStack}
         options={({ navigation }) => ({
@@ -112,7 +112,33 @@ export default function BottomTabNavigator() {
               />
             ),
           })}
-        />
+        /> */}
+  <Tab.Screen
+  name="Discussion"
+  component={DiscussionStack}
+  options={({ navigation }) => ({
+    tabBarIcon: ({ color }) => (
+      <MaterialCommunityIcons name="forum" color={color} size={30} />
+    ),
+    tabBarLabel: () => (
+      <Text style={{ color: '#000', fontSize: 14 }}>Discussion</Text>
+    ),
+    tabBarButton: (props) => {
+      return (
+        <TouchableOpacity
+          onPress={() => {
+            props.onPress?.(); // safe call
+          }}
+          activeOpacity={0.7}
+          style={props.style} // apply default styles if needed
+        >
+          {props.children}
+        </TouchableOpacity>
+      );
+    },
+  })}
+/>
+
       <Tab.Screen
         name="Profile"
         component={ProfileStack}

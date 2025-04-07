@@ -100,12 +100,44 @@ const Services: React.FC = ({ route, navigation }:any) => {
     return (
         <View style={styles.container}>
             {/* <Navbar title='Services' /> */}
-            <SearchBar
+            <Navbar
+                title="Discuss & Discover"
+                searchBar={
+                    <SearchBar
+                        value={searchText}
+                        onChangeText={setSearchText}
+                        placeholder="Search services or categories"
+                    />
+                }
+                categories={
+                    <View style={styles.categoryWrapper}>
+                        <FlatList
+                            data={categories}
+                            horizontal
+                            keyExtractor={(item) => item}
+                            showsHorizontalScrollIndicator={false}
+                            contentContainerStyle={{ paddingHorizontal: wp(2.5), marginTop: hp(1) }}
+                            renderItem={({ item: category }) => (
+                                <TouchableOpacity
+                                    style={[
+                                        styles.categoryButton,
+                                        selectedCategory === category && styles.selectedCategoryButton,
+                                    ]}
+                                    onPress={() => setSelectedCategory(category)}
+                                >
+                                    <Text style={styles.categoryText}>{category}</Text>
+                                </TouchableOpacity>
+                            )}
+                        />
+                    </View>
+                }
+            />
+            {/* <SearchBar
                 placeholder="Search services..."
                 onChangeText={setSearchText}
                 value={searchText}
-            />
-            <View style={{ marginTop: hp(8) }}>
+            /> */}
+            {/* <View style={{ marginTop: hp(8) }}>
                 <View style={styles.categoryContainer}>
                     {categories.map((category) => (
                         <TouchableOpacity
@@ -120,7 +152,7 @@ const Services: React.FC = ({ route, navigation }:any) => {
                         </TouchableOpacity>
                     ))}
                 </View>
-            </View>
+            </View> */}
             <FlatList
                 data={filteredServices}
                 keyExtractor={(item, index) => (item.id ? item.id.toString() : index.toString())}

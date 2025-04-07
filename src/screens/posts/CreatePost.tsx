@@ -22,12 +22,6 @@ import { RootState } from '../../store/Store';
 import { addPost } from '../../store/slices/postSlice';
 import Video from 'react-native-video';
 import { widthPercentageToDP as wp, heightPercentageToDP as hp } from 'react-native-responsive-screen';
-import { InterstitialAd, AdEventType, TestIds } from 'react-native-google-mobile-ads';
-
-const adUnitId = __DEV__ ? TestIds.INTERSTITIAL : 'ca-app-pub-xxxxxxxxxxxxx/yyyyyyyyyyyyyy';
-const interstitial = InterstitialAd.createForAdRequest(adUnitId, {
-  keywords: ['fashion', 'clothing'],
-});
 
 const CreatePost = React.memo(() => {
   const navigation = useNavigation();
@@ -111,23 +105,6 @@ const CreatePost = React.memo(() => {
     }
   }, []);
 
-  useEffect(() => {
-    const unsubscribeLoaded = interstitial.addAdEventListener(AdEventType.LOADED, () => {
-      setAdLoaded(true);
-    });
-
-    const unsubscribeClosed = interstitial.addAdEventListener(AdEventType.CLOSED, () => {
-      interstitial.load();
-    });
-
-    interstitial.load();
-
-    return () => {
-      unsubscribeLoaded();
-      unsubscribeClosed();
-    };
-  }, []);
-
   const handlePost = useCallback(async () => {
     if (!postText.trim() && media.length === 0) {
       Alert.alert('Error', 'Please enter text or select media.');
@@ -154,16 +131,9 @@ const CreatePost = React.memo(() => {
       Alert.alert('Success', 'Post created successfully!', [
         {
           text: 'OK',
-          onPress: () => {
-            if (adLoaded) {
-              interstitial.show();
-            } else {
-              console.log('Ad not loaded yet');
-            }
-          }
         }
       ]);
-      navigation.navigate('AllPosts');
+      navigation.navigate('Posts');
       setPostText('');
       setMedia([]);
     } catch (error) {
@@ -201,7 +171,7 @@ const CreatePost = React.memo(() => {
   return (
     <View style={styles.container}>
       <View style={styles.headerRow}>
-        <TouchableOpacity onPress={() => navigation.navigate('AllPosts')}>
+        <TouchableOpacity onPress={() => navigation.navigate('Posts')}>
           <Icon name="close" size={wp('7%')} color="black" />
         </TouchableOpacity>
         <Text style={styles.title}>Create Post</Text>
@@ -297,8 +267,8 @@ const styles = StyleSheet.create({
     right: 0,
     backgroundColor: 'white',
     borderRadius: wp('3%'),
-    width: wp('5%'),
-    height: wp('5%'),
+    width: wp('6%'),
+    height: wp('6%'),
     justifyContent: 'center',
     alignItems: 'center',
   },

@@ -1,6 +1,8 @@
 import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
 // import firestore from '@react-native-firebase/firestore';
-import {firestore } from '../../../firebaseHelper';
+// import {firestore } from '../../../firebaseHelper';
+import auth from '@react-native-firebase/auth';
+import firestore from '@react-native-firebase/firestore';
 interface Post {
   id: string;
   text: string;
